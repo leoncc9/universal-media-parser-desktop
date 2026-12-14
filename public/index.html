@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>万能媒体解析台 · Universal Parser Local</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">⚡</div>
+        <div>
+          <h1>万能媒体解析台</h1>
+          <div class="subtitle" id="statusLine">正在初始化本地解析引擎...</div>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="workspace" role="tab">解析工作台</button>
+        <button class="tab-btn" data-tab="history" role="tab">历史记录</button>
+        <button class="tab-btn" data-tab="settings" role="tab">平台与代理设置</button>
+      </nav>
+      <div class="top-actions">
+        <button class="btn btn-ghost" id="btnOpenRoot" title="在资源管理器中打开保存目录">📂 打开下载目录</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- WORKSPACE TAB -->
+      <section class="tab-panel active" id="tab-workspace">
+        <div class="composer card">
+          <div class="composer-head">
+            <span class="label">粘贴链接或整段分享文案（支持一次贴多条链接，自动去水印预览与保存）</span>
+            <div class="composer-tools">
+              <button class="btn btn-sm btn-ghost" id="btnPasteClip">📋 读取剪贴板</button>
+              <button class="btn btn-sm btn-ghost" id="btnClearInput">清空</button>
+            </div>
+          </div>
+          <textarea
+            id="linkInput"
+            rows="4"
+            placeholder="例如：&#10;https://www.bilibili.com/video/BV1xx...&#10;或直接整段粘贴抖音 / 小红书 / 微博 / X / YouTube / 快手 / 小黑盒分享文案（按 Ctrl+Enter 立即解析）"
+          ></textarea>
+          <div class="detect-strip" id="detectStrip"></div>
+          <div class="composer-foot">
+            <div class="toggles">
+              <label class="quality-picker">
+                <span>🎬 清晰度</span>
+                <select id="selQuality" class="select select-sm">
+                  <option value="best" selected>原画 / 最高可用 (默认)</option>
+                  <option value="4k">4K 超高清</option>
+                  <option value="1080p60">1080P 60帧</option>
+                  <option value="1080p">1080P 全高清</option>
+                  <option value="720p">720P 高清均衡</option>
+                  <option value="480p">480P 省流</option>
+                </select>
+              </label>
+              <label class="switch-label">
+                <input type="checkbox" id="chkAutoSave" />
+                <span>解析后自动保存</span>
+              </label>
+              <label class="switch-label">
+                <input type="checkbox" id="chkRenderCard" checked />
+                <span>生成信息卡片</span>
+              </label>
+            </div>
+            <button class="btn btn-primary" id="btnParse">
+              <span class="spinner hidden" id="parseSpinner"></span>
+              <span id="parseBtnText">✨ 立即解析</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="platforms-bar" id="platformsBar"></div>
+
+        <div id="errorBanner" class="banner banner-error hidden"></div>
+        <div id="resultsContainer" class="results-list">
+          <div class="empty-state">
+            <div class="empty-icon">🎬</div>
+            <h3>贴入任意平台链接即可开始</h3>
+            <p>支持 B站、抖音、小红书、微博、快手、X/Twitter、YouTube、TikTok、Instagram、小黑盒、知乎、A站、网易云、NGA 等 18 个平台，纯本地解析零 AI 额度消耗。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY TAB -->
+      <section class="tab-panel" id="tab-history">
+        <div class="toolbar card">
+          <input type="text" id="historySearch" class="input" placeholder="搜索标题、作者或链接..." />
+          <select id="historyPlatform" class="select">
+            <option value="">全部平台</option>
+          </select>
+          <button class="btn btn-ghost" id="btnRefreshHistory">刷新</button>
+          <button class="btn btn-danger-ghost" id="btnClearHistory">清空历史</button>
+        </div>
+        <div id="historyList" class="history-grid"></div>
+      </section>
+
+      <!-- SETTINGS TAB -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="settings-grid">
+          <div class="card settings-card">
+            <h2>基础与网络配置</h2>
+            <div class="form-row">
+              <label for="cfgDownloadDir">默认保存目录</label>
+              <div class="input-group">
+                <input type="text" id="cfgDownloadDir" class="input" placeholder="例如 D:\Downloads\UniversalParser" />
+                <button class="btn btn-ghost hidden" id="btnPickCfgDir">📁 浏览...</button>
+                <button class="btn btn-ghost" id="btnOpenCfgDir">打开</button>
+              </div>
+            </div>
+            <div class="form-row">
+              <label for="cfgProxy">本地代理地址（供海外平台使用）</label>
+              <div class="input-group">
+                <input type="text" id="cfgProxy" class="input" placeholder="http://127.0.0.1:7890" />
+                <button class="btn btn-ghost" id="btnUseSysProxy">填入系统代理</button>
+              </div>
+              <small class="hint" id="sysProxyHint">留空则全部直连；各平台可在右侧表格单独开关“走代理”。</small>
+            </div>
+            <div class="form-row-grid-2">
+              <div class="form-row">
+                <label for="cfgQuality">全局默认视频清晰度</label>
+                <select id="cfgQuality" class="select">
+                  <option value="best" selected>原画 / 最高可用 (默认)</option>
+                  <option value="4k">4K 超高清</option>
+                  <option value="1080p60">1080P 60帧</option>
+                  <option value="1080p">1080P 全高清</option>
+                  <option value="720p">720P 高清均衡</option>
+                  <option value="480p">480P 省流</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label for="cfgBiliCodec">B站优先视频编码</label>
+                <select id="cfgBiliCodec" class="select">
+                  <option value="AVC">AVC / H.264（兼容性最佳）</option>
+                  <option value="HEV">HEV / H.265（体积更小）</option>
+                  <option value="AV1">AV1（最新高压缩）</option>
+                </select>
+              </div>
+            </div>
+            <small class="hint" style="display:block;margin:-6px 0 12px;">
+              全局清晰度会自动同步至 B站 / YouTube / Instagram / AcFun / Iwara（抖音/小红书/微博/X 默认取最高无水印流）；B站 1080P+/4K/8K 需在右侧填 B站 Cookie。
+            </small>
+            <div class="form-row-grid">
+              <div class="form-row">
+                <label for="cfgMaxSize">单文件大小上限 (MB)</label>
+                <input type="number" id="cfgMaxSize" class="input" min="10" max="4096" />
+              </div>
+              <div class="form-row">
+                <label for="cfgMaxMin">视频时长上限 (分钟)</label>
+                <input type="number" id="cfgMaxMin" class="input" min="1" max="600" />
+              </div>
+              <div class="form-row">
+                <label for="cfgTimeout">下载超时 (秒)</label>
+                <input type="number" id="cfgTimeout" class="input" min="15" max="1800" />
+              </div>
+            </div>
+            <div class="toggles-col">
+              <label class="switch-label">
+                <input type="checkbox" id="cfgAutoSave" />
+                <span>默认解析后自动归档到保存目录</span>
+              </label>
+              <label class="switch-label">
+                <input type="checkbox" id="cfgRenderCard" />
+                <span>默认生成信息渲染卡片 PNG</span>
+              </label>
+              <label class="switch-label">
+                <input type="checkbox" id="cfgSaveMeta" />
+                <span>保存全部时附带 info.txt 元数据（标题/作者/正文/原链）</span>
+              </label>
+            </div>
+            <div class="cache-box">
+              <div>
+                <div class="cache-title">预览缓存占用：<strong id="cacheSizeText">0 MB</strong></div>
+                <small class="hint">仅清理本机临时预览缓存，不会影响已保存到下载目录的文件。</small>
+              </div>
+              <button class="btn btn-ghost" id="btnClearCache">🧹 清理预览缓存</button>
+            </div>
+            <div class="settings-actions">
+              <button class="btn btn-primary" id="btnSaveConfig">💾 保存并立即生效</button>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h2>18 平台开关、代理与 Cookie 配置</h2>
+            <p class="hint">Cookie 仅保存在本机 <code>config.json</code>，绝不上传；留空输入框表示保持原 Cookie 不变。</p>
+            <div class="table-wrap">
+              <table class="platform-table">
+                <thead>
+                  <tr>
+                    <th>平台</th>
+                    <th>启用</th>
+                    <th>走代理</th>
+                    <th>附加 / Cookie</th>
+                  </tr>
+                </thead>
+                <tbody id="platformConfigRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- LIGHTBOX MODAL -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true">
+    <button class="lb-close" id="lbClose" title="关闭 (Esc)">✕</button>
+    <button class="lb-nav lb-prev" id="lbPrev" title="上一张">‹</button>
+    <div class="lb-stage">
+      <img id="lbImg" alt="预览大图" />
+      <div class="lb-caption" id="lbCaption"></div>
+    </div>
+    <button class="lb-nav lb-next" id="lbNext" title="下一张">›</button>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

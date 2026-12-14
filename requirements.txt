@@ -1,0 +1,16 @@
+aiohttp>=3.10.0
+aiofiles>=24.1.0
+httpx[socks]>=0.27.0
+pillow>=10.0.0
+pydantic>=2.0.0
+beautifulsoup4>=4.12.0
+pyyaml>=6.0.0
+tqdm>=4.67.1,<5.0.0
+curl_cffi>=0.13.0,<0.15.0
+msgspec>=0.20.0,<1.0.0
+apilmoji[tqdm]>=0.3.0,<1.0.0
+bilibili-api-python>=17.4.1,<18.0.0
+yt-dlp[default]>=2025.12.8
+gallery-dl>=1.31.2
+json5>=0.9,<1.0
+pywebview>=6.0.0

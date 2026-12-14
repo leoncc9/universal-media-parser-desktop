@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+data_root/
+config.json
+config.json.tmp
+history.sqlite
+history.sqlite-wal
+history.sqlite-shm
+desktop.log
+*.log
+*.lnk
